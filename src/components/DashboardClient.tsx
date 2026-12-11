@@ -33,6 +33,7 @@ interface UserSettings {
 
 interface IntegrationStatus {
   n8nConfigured: boolean;
+  groqConfigured: boolean;
   openAiConfigured: boolean;
   generationMode: string;
 }
@@ -55,13 +56,14 @@ export function DashboardClient({
     name: initialUser.name,
     email: initialUser.email,
     role: initialUser.role,
-    preferredModel: "gpt-4o-mini",
+    preferredModel: "openai/gpt-oss-120b",
     preferredTone: "informative",
     targetWordCount: 500,
     temperature: 0.7,
   });
   const [integrations, setIntegrations] = useState<IntegrationStatus>({
     n8nConfigured: false,
+    groqConfigured: false,
     openAiConfigured: false,
     generationMode: "auto",
   });
@@ -265,8 +267,8 @@ export function DashboardClient({
               {settings.preferredModel}
             </p>
             <p className="text-[11px] text-slate-500 mt-0.5">
-              n8n: {integrations.n8nConfigured ? "Connected" : "Standby"} •
-              OpenAI: {integrations.openAiConfigured ? "Connected" : "Standby"}
+              Groq: {integrations.groqConfigured ? "Connected" : "Standby"} •
+              n8n: {integrations.n8nConfigured ? "Connected" : "Standby"}
             </p>
           </div>
         </section>
@@ -465,7 +467,7 @@ export function DashboardClient({
                 Profile &amp; AI Generation Settings
               </h2>
               <p className="text-sm text-slate-500">
-                Configure your default OpenAI model, writing tone, and target
+                Configure your default Groq AI model, writing tone, and target
                 word count.
               </p>
             </div>
@@ -494,7 +496,7 @@ export function DashboardClient({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-medium text-slate-700 mb-1">
-                    Default OpenAI Model
+                    Default AI Model (Groq)
                   </label>
                   <select
                     value={settings.preferredModel}

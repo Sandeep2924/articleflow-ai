@@ -47,7 +47,7 @@ export default function LandingPage() {
         <section className="mx-auto max-w-6xl px-4 sm:px-6 pt-20 pb-16 text-center">
           <div className="inline-flex items-center gap-2 rounded-full border border-indigo-500/30 bg-indigo-500/10 px-3.5 py-1 text-xs font-medium text-indigo-300 mb-6">
             <Workflow className="h-3.5 w-3.5" />
-            Powered by n8n.io Workflows &amp; OpenAI GPT Models
+            Powered by Groq AI, OpenAI &amp; n8n.io Workflows
           </div>
 
           <h1 className="text-4xl sm:text-6xl font-extrabold tracking-tight text-white max-w-4xl mx-auto leading-tight">
@@ -86,11 +86,11 @@ export default function LandingPage() {
                 <Zap className="h-5 w-5" />
               </div>
               <h3 className="text-lg font-semibold text-white">
-                n8n + OpenAI Automation
+                Groq AI &amp; n8n Automation
               </h3>
               <p className="mt-2 text-sm text-slate-400 leading-relaxed">
-                Signed webhook communication triggers your n8n.io workflow,
-                validates parameters, calls OpenAI GPT models, and persists
+                High-speed Groq AI inference and signed n8n.io webhooks
+                validate parameters, generate 500-word articles, and persist
                 every article to PostgreSQL.
               </p>
             </div>

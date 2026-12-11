@@ -45,6 +45,9 @@ export async function GET(request: NextRequest) {
     const openAiConfigured = Boolean(
       env.openAiApiKey && !env.openAiApiKey.includes("sk-your-openai-api-key")
     );
+    const groqConfigured = Boolean(
+      env.groqApiKey && !env.groqApiKey.includes("gsk_your-groq-api-key")
+    );
 
     return NextResponse.json({
       settings: {
@@ -58,6 +61,7 @@ export async function GET(request: NextRequest) {
       },
       integrations: {
         n8nConfigured,
+        groqConfigured,
         openAiConfigured,
         generationMode: env.generationMode,
       },

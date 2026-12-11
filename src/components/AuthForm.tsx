@@ -59,7 +59,7 @@ export function AuthForm({ mode }: AuthFormProps) {
           <div>
             <h1 className="text-xl font-bold text-slate-900">ArticleFlow AI</h1>
             <p className="text-xs text-slate-500">
-              Automated n8n + OpenAI Content Studio
+              Automated Groq AI &amp; n8n Content Studio
             </p>
           </div>
         </div>

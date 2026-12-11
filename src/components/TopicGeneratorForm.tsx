@@ -32,7 +32,11 @@ export function TopicGeneratorForm({
   onGenerated,
 }: TopicGeneratorFormProps) {
   const [topic, setTopic] = useState("");
-  const [model, setModel] = useState(defaultModel || "gpt-4o-mini");
+  const [model, setModel] = useState(
+    defaultModel && defaultModel !== "gpt-4o-mini"
+      ? defaultModel
+      : "openai/gpt-oss-120b"
+  );
   const [tone, setTone] = useState(defaultTone || "informative");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -92,7 +96,7 @@ export function TopicGeneratorForm({
             Generate New 500-Word Article
           </h2>
           <p className="text-sm text-slate-500">
-            Submit any topic to trigger the authenticated n8n &amp; OpenAI
+            Submit any topic to trigger the authenticated Groq AI &amp; n8n
             workflow.
           </p>
         </div>
@@ -128,7 +132,7 @@ export function TopicGeneratorForm({
               htmlFor="model-select"
               className="block text-xs font-medium text-slate-600 mb-1"
             >
-              OpenAI Model
+              AI Model (Groq)
             </label>
             <select
               id="model-select"

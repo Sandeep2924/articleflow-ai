@@ -15,7 +15,7 @@ CREATE TABLE IF NOT EXISTS users (
   email TEXT NOT NULL UNIQUE,
   password_hash TEXT NOT NULL,
   role TEXT NOT NULL DEFAULT 'user',
-  preferred_model TEXT NOT NULL DEFAULT 'gpt-4o-mini',
+  preferred_model TEXT NOT NULL DEFAULT 'openai/gpt-oss-120b',
   preferred_tone TEXT NOT NULL DEFAULT 'informative',
   target_word_count INTEGER NOT NULL DEFAULT 500,
   temperature REAL NOT NULL DEFAULT 0.7,
