@@ -179,7 +179,25 @@ async function callOpenAiDirect(
     });
 
     if (!res.ok) {
-      throw new Error(`OpenAI API responded with status ${res.status}`);
+      let detail = `OpenAI API responded with status ${res.status}`;
+      try {
+        const errJson = (await res.json()) as {
+          error?: { code?: string; type?: string };
+        };
+        if (
+          res.status === 429 &&
+          (errJson.error?.code === "credit_balance_exhausted" ||
+            errJson.error?.type === "insufficient_quota")
+        ) {
+          detail =
+            "OpenAI API quota/credits exhausted (429). Please add billing credits on platform.openai.com.";
+        } else if (res.status === 401) {
+          detail = "OpenAI API key is invalid or unauthorized (401).";
+        }
+      } catch {
+        // ignore JSON parse failure on error body
+      }
+      throw new Error(detail);
     }
 
     const data = (await res.json()) as {
@@ -265,7 +283,18 @@ export async function generateArticleContent(
 
   // auto mode: prefer n8n -> OpenAI -> mock (only if allowed or in test)
   if (hasN8n) {
-    return callN8nWebhook(input);
+    try {
+      return await callN8nWebhook(input);
+    } catch (err) {
+      if (hasOpenAi) {
+        console.warn(
+          "[ArticleFlow] n8n webhook unavailable, falling back to OpenAI:",
+          err instanceof Error ? err.message : err
+        );
+        return callOpenAiDirect(input);
+      }
+      throw err;
+    }
   }
 
   if (hasOpenAi) {
