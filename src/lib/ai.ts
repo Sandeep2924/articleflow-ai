@@ -21,7 +21,7 @@ export interface GeneratedArticleResult {
   content: string;
   summary: string;
   wordCount: number;
-  provider: "n8n" | "openai" | "mock";
+  provider: "n8n" | "openai" | "groq" | "mock";
   model: string;
   workflowExecutionId?: string;
 }
@@ -150,28 +150,28 @@ async function callN8nWebhook(
   }
 }
 
-async function callOpenAiDirect(
+async function callOpenAiCompatible(
+  endpoint: string,
+  apiKey: string,
+  provider: "openai" | "groq",
+  model: string,
   input: GenerateArticleInput
 ): Promise<GeneratedArticleResult> {
-  const { openAiApiKey } = getEnvConfig();
-  if (!openAiApiKey) {
-    throw new Error("OPENAI_API_KEY is not configured.");
-  }
-
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 45000);
+  const label = provider === "groq" ? "Groq API" : "OpenAI API";
 
   try {
-    const res = await fetch("https://api.openai.com/v1/chat/completions", {
+    const res = await fetch(endpoint, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        Authorization: `Bearer ${openAiApiKey}`,
+        Authorization: `Bearer ${apiKey}`,
       },
       body: JSON.stringify({
-        model: input.model,
+        model,
         temperature: input.temperature,
-        max_tokens: 1200,
+        max_tokens: 1400,
         response_format: { type: "json_object" },
         messages: buildOpenAiMessages(input),
       }),
@@ -179,7 +179,7 @@ async function callOpenAiDirect(
     });
 
     if (!res.ok) {
-      let detail = `OpenAI API responded with status ${res.status}`;
+      let detail = `${label} responded with status ${res.status}`;
       try {
         const errJson = (await res.json()) as {
           error?: { code?: string; type?: string };
@@ -189,10 +189,9 @@ async function callOpenAiDirect(
           (errJson.error?.code === "credit_balance_exhausted" ||
             errJson.error?.type === "insufficient_quota")
         ) {
-          detail =
-            "OpenAI API quota/credits exhausted (429). Please add billing credits on platform.openai.com.";
+          detail = `${label} quota/credits exhausted (429). Please check billing or rate limits.`;
         } else if (res.status === 401) {
-          detail = "OpenAI API key is invalid or unauthorized (401).";
+          detail = `${label} key is invalid or unauthorized (401).`;
         }
       } catch {
         // ignore JSON parse failure on error body
@@ -207,7 +206,7 @@ async function callOpenAiDirect(
 
     const rawContent = data.choices?.[0]?.message?.content;
     if (!rawContent) {
-      throw new Error("OpenAI returned an empty response.");
+      throw new Error(`${label} returned an empty response.`);
     }
 
     const parsed = JSON.parse(rawContent) as {
@@ -219,12 +218,50 @@ async function callOpenAiDirect(
     const validated = validateGeneratedPayload(parsed, input.topic);
     return {
       ...validated,
-      provider: "openai",
-      model: data.model ?? input.model,
+      provider,
+      model: data.model ?? model,
     };
   } finally {
     clearTimeout(timeout);
   }
+}
+
+async function callOpenAiDirect(
+  input: GenerateArticleInput
+): Promise<GeneratedArticleResult> {
+  const { openAiApiKey } = getEnvConfig();
+  if (!openAiApiKey) {
+    throw new Error("OPENAI_API_KEY is not configured.");
+  }
+  return callOpenAiCompatible(
+    "https://api.openai.com/v1/chat/completions",
+    openAiApiKey,
+    "openai",
+    input.model,
+    input
+  );
+}
+
+async function callGroqDirect(
+  input: GenerateArticleInput
+): Promise<GeneratedArticleResult> {
+  const { groqApiKey, groqDefaultModel } = getEnvConfig();
+  if (!groqApiKey) {
+    throw new Error("GROQ_API_KEY is not configured.");
+  }
+  const groqModels = new Set([
+    "openai/gpt-oss-120b",
+    "openai/gpt-oss-20b",
+    "qwen/qwen3.8-27b",
+  ]);
+  const model = groqModels.has(input.model) ? input.model : groqDefaultModel;
+  return callOpenAiCompatible(
+    "https://api.groq.com/openai/v1/chat/completions",
+    groqApiKey,
+    "groq",
+    model,
+    input
+  );
 }
 
 function generateDeterministicArticle(
@@ -268,9 +305,16 @@ export async function generateArticleContent(
   const hasOpenAi = isConfiguredValue(env.openAiApiKey, [
     "sk-your-openai-api-key",
   ]);
+  const hasGroq = isConfiguredValue(env.groqApiKey, [
+    "gsk_your-groq-api-key",
+  ]);
 
   if (env.generationMode === "n8n") {
     return callN8nWebhook(input);
+  }
+
+  if (env.generationMode === "groq") {
+    return callGroqDirect(input);
   }
 
   if (env.generationMode === "openai") {
@@ -281,11 +325,14 @@ export async function generateArticleContent(
     return generateDeterministicArticle(input);
   }
 
-  // auto mode: prefer n8n -> OpenAI -> mock (only if allowed or in test)
+  // auto mode: prefer n8n -> groq -> openai -> mock (only if allowed or in test)
   if (hasN8n) {
     try {
       return await callN8nWebhook(input);
     } catch (err) {
+      if (hasGroq) {
+        return callGroqDirect(input);
+      }
       if (hasOpenAi) {
         console.warn(
           "[ArticleFlow] n8n webhook unavailable, falling back to OpenAI:",
@@ -295,6 +342,10 @@ export async function generateArticleContent(
       }
       throw err;
     }
+  }
+
+  if (hasGroq) {
+    return callGroqDirect(input);
   }
 
   if (hasOpenAi) {

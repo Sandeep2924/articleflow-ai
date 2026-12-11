@@ -137,6 +137,15 @@ export function TopicGeneratorForm({
               disabled={loading}
               className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none"
             >
+              <option value="openai/gpt-oss-120b">
+                openai/gpt-oss-120b (Groq)
+              </option>
+              <option value="openai/gpt-oss-20b">
+                openai/gpt-oss-20b (Groq)
+              </option>
+              <option value="qwen/qwen3.8-27b">
+                qwen/qwen3.8-27b (Groq)
+              </option>
               <option value="gpt-4o-mini">gpt-4o-mini</option>
               <option value="gpt-4o">gpt-4o</option>
               <option value="gpt-4-turbo">gpt-4-turbo</option>

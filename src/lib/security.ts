@@ -4,6 +4,9 @@ import { z } from "zod";
 import { getEnvConfig } from "./env";
 
 export const ALLOWED_MODELS = [
+  "openai/gpt-oss-120b",
+  "openai/gpt-oss-20b",
+  "qwen/qwen3.8-27b",
   "gpt-4o-mini",
   "gpt-4o",
   "gpt-4-turbo",

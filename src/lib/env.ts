@@ -26,12 +26,15 @@ export function getEnvConfig() {
     jwtExpiresIn: process.env.JWT_EXPIRES_IN ?? "7d",
     openAiApiKey: process.env.OPENAI_API_KEY ?? "",
     openAiDefaultModel: process.env.OPENAI_DEFAULT_MODEL ?? "gpt-4o-mini",
+    groqApiKey: process.env.GROQ_API_KEY ?? "",
+    groqDefaultModel: process.env.GROQ_DEFAULT_MODEL ?? "openai/gpt-oss-120b",
     n8nWebhookUrl: process.env.N8N_WEBHOOK_URL ?? "",
     n8nWebhookSecret: process.env.N8N_WEBHOOK_SECRET ?? "",
     generationMode: (process.env.GENERATION_MODE ?? "auto") as
       | "auto"
       | "n8n"
       | "openai"
+      | "groq"
       | "mock",
     allowMockAi: process.env.ALLOW_MOCK_AI === "true",
     rateLimitWindowMs: Number(process.env.RATE_LIMIT_WINDOW_MS ?? "60000"),

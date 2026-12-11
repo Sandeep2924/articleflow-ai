@@ -143,7 +143,8 @@ export async function POST(request: NextRequest) {
       const publicMsg =
         genErr instanceof Error &&
         (genErr.message.includes("not configured") ||
-          genErr.message.includes("OpenAI API"))
+          genErr.message.includes("OpenAI API") ||
+          genErr.message.includes("Groq API"))
           ? genErr.message
           : "Article generation workflow failed. Please try again.";
 
