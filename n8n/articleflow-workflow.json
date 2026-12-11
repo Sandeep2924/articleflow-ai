@@ -1,0 +1,178 @@
+{
+  "name": "ArticleFlow AI - Automated 500-Word Article Generator",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "articleflow-generate",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "webhook-trigger",
+      "name": "Webhook - Receive Topic",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [220, 300],
+      "webhookId": "articleflow-generate"
+    },
+    {
+      "parameters": {
+        "jsCode": "const headers = $input.first().json.headers || {};\nconst body = $input.first().json.body || {};\n\nconst expectedSecret = $env.N8N_WEBHOOK_SECRET || '';\nconst providedSecret = headers['x-n8n-webhook-secret'] || '';\n\nif (expectedSecret && providedSecret !== expectedSecret) {\n  return [{ json: { valid: false, statusCode: 401, error: 'Unauthorized webhook request' } }];\n}\n\nconst topic = typeof body.topic === 'string' ? body.topic.trim() : '';\nif (topic.length < 3 || topic.length > 250) {\n  return [{ json: { valid: false, statusCode: 400, error: 'Topic must be between 3 and 250 characters' } }];\n}\n\nreturn [{\n  json: {\n    valid: true,\n    articleId: body.articleId || '',\n    userId: body.userId || '',\n    topic,\n    model: body.model || 'gpt-4o-mini',\n    tone: body.tone || 'informative',\n    targetWordCount: Number(body.targetWordCount) || 500,\n    temperature: Number(body.temperature) || 0.7\n  }\n}];"
+      },
+      "id": "validate-request",
+      "name": "Validate Request & Auth",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [440, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{ $json.valid }}",
+              "value2": true
+            }
+          ]
+        }
+      },
+      "id": "check-valid",
+      "name": "Is Request Valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [660, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.openai.com/v1/chat/completions",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "openAiApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\n  model: $json.model,\n  temperature: $json.temperature,\n  max_tokens: 1200,\n  response_format: { type: 'json_object' },\n  messages: [\n    {\n      role: 'system',\n      content: `You are an expert editorial writer for ArticleFlow AI. Write an informative, original, well-structured article of approximately ${$json.targetWordCount} words (aim for 460-540 words) in a ${$json.tone} tone. Return ONLY valid JSON with keys: \"title\", \"summary\", and \"content\".`\n    },\n    {\n      role: 'user',\n      content: `Topic: ${$json.topic}`\n    }\n  ]\n}) }}",
+        "options": {}
+      },
+      "id": "openai-generate",
+      "name": "OpenAI GPT Generate Article",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [900, 220]
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = $input.first().json;\nconst rawText = raw.choices?.[0]?.message?.content;\nif (!rawText) {\n  throw new Error('OpenAI returned an empty response');\n}\nconst parsed = JSON.parse(rawText);\nconst content = String(parsed.content || '').trim();\nconst title = String(parsed.title || 'Generated Article').trim();\nconst summary = String(parsed.summary || '').trim();\nconst wordCount = content.split(/\\s+/).filter(Boolean).length;\n\nif (content.length < 100) {\n  throw new Error('Generated article failed length validation');\n}\n\nreturn [{\n  json: {\n    title,\n    content,\n    summary,\n    wordCount,\n    model: raw.model || 'gpt-4o-mini',\n    workflowExecutionId: $execution.id\n  }\n}];"
+      },
+      "id": "validate-output",
+      "name": "Validate Generated Response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1140, 220]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "respond-success",
+      "name": "Respond to Backend",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [1360, 220]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { error: $json.error } }}",
+        "options": {
+          "responseCode": "={{ $json.statusCode || 400 }}"
+        }
+      },
+      "id": "respond-error",
+      "name": "Respond Validation Error",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [900, 420]
+    }
+  ],
+  "connections": {
+    "Webhook - Receive Topic": {
+      "main": [
+        [
+          {
+            "node": "Validate Request & Auth",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Request & Auth": {
+      "main": [
+        [
+          {
+            "node": "Is Request Valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Request Valid?": {
+      "main": [
+        [
+          {
+            "node": "OpenAI GPT Generate Article",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond Validation Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI GPT Generate Article": {
+      "main": [
+        [
+          {
+            "node": "Validate Generated Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Generated Response": {
+      "main": [
+        [
+          {
+            "node": "Respond to Backend",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
