@@ -5,6 +5,9 @@ import { NextRequest } from "next/server";
 import { getEnvConfig, getJwtSecret } from "./env";
 
 export const SESSION_COOKIE_NAME = "articleflow_session";
+export const PUBLIC_USER_ID = "00000000-0000-0000-0000-000000000001";
+export const PUBLIC_USER_EMAIL = "public@articleflow.ai";
+export const PUBLIC_USER_NAME = "Public Workspace";
 
 export interface SessionPayload {
   sub: string;
@@ -81,6 +84,45 @@ export async function getSessionFromRequest(
 
   if (!token) return null;
   return verifySessionToken(token);
+}
+
+export async function getOrCreatePublicSession(
+  request?: NextRequest
+): Promise<SessionPayload> {
+  const existing = await getSessionFromRequest(request);
+  if (existing) {
+    return existing;
+  }
+
+  const { getDb } = await import("./db");
+  const db = await getDb();
+  const found = await db.query<{ id: string }>(
+    "SELECT id FROM users WHERE id = $1",
+    [PUBLIC_USER_ID]
+  );
+
+  if (found.rows.length === 0) {
+    const { groqDefaultModel } = getEnvConfig();
+    await db.query(
+      `INSERT INTO users (id, name, email, password_hash, role, preferred_model, preferred_tone, target_word_count, temperature)
+       VALUES ($1, $2, $3, $4, 'user', $5, 'informative', 500, 0.7)
+       ON CONFLICT (id) DO NOTHING`,
+      [
+        PUBLIC_USER_ID,
+        PUBLIC_USER_NAME,
+        PUBLIC_USER_EMAIL,
+        "public-guest-no-login",
+        groqDefaultModel,
+      ]
+    );
+  }
+
+  return {
+    sub: PUBLIC_USER_ID,
+    email: PUBLIC_USER_EMAIL,
+    name: PUBLIC_USER_NAME,
+    role: "user",
+  };
 }
 
 export function getSessionCookieOptions(maxAgeSeconds = 60 * 60 * 24 * 7) {

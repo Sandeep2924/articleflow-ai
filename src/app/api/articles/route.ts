@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { ArticleRow, mapArticleRow } from "@/lib/articles";
-import { getSessionFromRequest } from "@/lib/auth";
+import { getOrCreatePublicSession } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { safeErrorResponse, sanitizeText } from "@/lib/security";
 
 export async function GET(request: NextRequest) {
   try {
-    const session = await getSessionFromRequest(request);
+    const session = await getOrCreatePublicSession(request);
     if (!session) {
       return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
     }

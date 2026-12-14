@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { ArticleRow, mapArticleRow } from "@/lib/articles";
-import { getSessionFromRequest } from "@/lib/auth";
+import { getOrCreatePublicSession } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import {
   countWords,
@@ -16,7 +16,7 @@ interface RouteContext {
 
 export async function GET(request: NextRequest, context: RouteContext) {
   try {
-    const session = await getSessionFromRequest(request);
+    const session = await getOrCreatePublicSession(request);
     if (!session) {
       return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
     }
@@ -43,7 +43,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
       return NextResponse.json({ error: "Forbidden origin." }, { status: 403 });
     }
 
-    const session = await getSessionFromRequest(request);
+    const session = await getOrCreatePublicSession(request);
     if (!session) {
       return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
     }
@@ -101,7 +101,7 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
       return NextResponse.json({ error: "Forbidden origin." }, { status: 403 });
     }
 
-    const session = await getSessionFromRequest(request);
+    const session = await getOrCreatePublicSession(request);
     if (!session) {
       return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
     }

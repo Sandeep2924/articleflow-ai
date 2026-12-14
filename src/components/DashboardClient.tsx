@@ -40,8 +40,10 @@ interface IntegrationStatus {
 
 export function DashboardClient({
   initialUser,
+  isPublicMode = false,
 }: {
   initialUser: { name: string; email: string; role: string };
+  isPublicMode?: boolean;
 }) {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<"studio" | "history" | "settings">(
@@ -161,8 +163,8 @@ export function DashboardClient({
             </div>
             <div>
               <span className="font-bold text-slate-900">ArticleFlow AI</span>
-              <span className="hidden sm:inline-block ml-2 text-xs rounded-full bg-slate-100 text-slate-600 px-2 py-0.5">
-                Dashboard
+              <span className="hidden sm:inline-block ml-2 text-xs rounded-full bg-emerald-50 text-emerald-700 px-2.5 py-0.5 font-medium">
+                {isPublicMode ? "Live for All" : "Dashboard"}
               </span>
             </div>
           </div>
@@ -207,20 +209,29 @@ export function DashboardClient({
           </nav>
 
           <div className="flex items-center gap-3">
-            <div className="hidden md:block text-right">
-              <p className="text-xs font-semibold text-slate-900">
-                {settings.name}
-              </p>
-              <p className="text-[11px] text-slate-500">{settings.email}</p>
-            </div>
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
-            >
-              <LogOut className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Logout</span>
-            </button>
+            {isPublicMode ? (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 px-3 py-1 text-xs font-medium text-indigo-700">
+                <CheckCircle2 className="h-3.5 w-3.5" />
+                No Login Required
+              </span>
+            ) : (
+              <>
+                <div className="hidden md:block text-right">
+                  <p className="text-xs font-semibold text-slate-900">
+                    {settings.name}
+                  </p>
+                  <p className="text-[11px] text-slate-500">{settings.email}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
+                >
+                  <LogOut className="h-3.5 w-3.5" />
+                  <span className="hidden sm:inline">Logout</span>
+                </button>
+              </>
+            )}
           </div>
         </div>
       </header>

@@ -36,7 +36,7 @@ describe("Articles & n8n Webhook API", () => {
     const userA = await registerUser("usera@example.com", "User A");
     const userB = await registerUser("userb@example.com", "User B");
 
-    // 1. Unauthenticated generation is rejected
+    // 1. Public generation works without login
     const unauthGen = await generatePost(
       new NextRequest("http://localhost:3000/api/articles/generate", {
         method: "POST",
@@ -44,7 +44,7 @@ describe("Articles & n8n Webhook API", () => {
         body: JSON.stringify({ topic: "AI Workflow Automation" }),
       })
     );
-    expect(unauthGen.status).toBe(401);
+    expect(unauthGen.status).toBe(201);
 
     // 2. Invalid topic is rejected
     const badTopic = await generatePost(

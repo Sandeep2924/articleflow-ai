@@ -2,7 +2,7 @@ import crypto from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { generateArticleContent } from "@/lib/ai";
 import { ArticleRow, mapArticleRow } from "@/lib/articles";
-import { getSessionFromRequest } from "@/lib/auth";
+import { getOrCreatePublicSession } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { getEnvConfig } from "@/lib/env";
 import {
@@ -26,7 +26,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Forbidden origin." }, { status: 403 });
     }
 
-    const session = await getSessionFromRequest(request);
+    const session = await getOrCreatePublicSession(request);
     if (!session) {
       return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
     }
