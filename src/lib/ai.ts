@@ -31,14 +31,23 @@ function isConfiguredValue(val: string, placeholderSubstrings: string[]): boolea
   return !placeholderSubstrings.some((p) => val.includes(p));
 }
 
+const HUMAN_WRITING_RULES = `Follow natural human editorial style and strictly avoid common signs of AI writing (per Wikipedia WP:AISIGNS):
+- Do not use promotional puffery or inflated significance (avoid words like "delve", "tapestry", "testament", "pivotal", "landscape", "vibrant", "underscore", "showcase", "game-changer", or "rich history").
+- Do not tack vague -ing tail clauses onto sentences (avoid "highlighting its importance", "reflecting the continued relevance", or "emphasizing the role of").
+- Do not rely on negative parallelisms ("not only... but also...", "it is not merely X, but rather Y") or repetitive rule-of-three adjective/example lists in every paragraph.
+- Do not use em-dashes (\u2014) or rigid template headings like "Challenges and Future Prospects", "In conclusion", or "Looking ahead".
+- Vary sentence length and paragraph rhythm naturally, use concrete plain language, and avoid vague attributions like "experts say" or "many believe".
+- Never include chatbot filler, knowledge-cutoff notes, or markdown code fences.`;
+
 function buildOpenAiMessages(input: GenerateArticleInput) {
   return [
     {
       role: "system",
-      content: `You are an expert editorial writer for ArticleFlow AI.
+      content: `You are an experienced human journalist and technical editor.
 Write an informative, original, well-structured article of approximately ${input.targetWordCount} words (aim for 460-540 words) on the given topic.
 Tone: ${input.tone}.
-Include a compelling title, an engaging introduction, clear subheadings or well-structured paragraphs, and a concise conclusion.
+Include a clear title, a direct opening paragraph, grounded body sections, and a concise closing paragraph.
+${HUMAN_WRITING_RULES}
 Return ONLY valid JSON with keys: "title" (string), "summary" (1-2 sentence string), and "content" (string with paragraphs separated by double newlines).`,
     },
     {
@@ -48,17 +57,23 @@ Return ONLY valid JSON with keys: "title" (string), "summary" (1-2 sentence stri
   ];
 }
 
+function stripAiFormattingTells(text: string): string {
+  return text.replace(/\s*\u2014\s*/g, ", ");
+}
+
 function validateGeneratedPayload(
   raw: { title?: unknown; content?: unknown; summary?: unknown },
   fallbackTopic: string
 ): { title: string; content: string; summary: string; wordCount: number } {
   const title =
     typeof raw.title === "string" && raw.title.trim().length >= 3
-      ? sanitizeText(raw.title).slice(0, 200)
+      ? stripAiFormattingTells(sanitizeText(raw.title)).slice(0, 200)
       : `Exploring ${fallbackTopic}`.slice(0, 200);
 
   const content =
-    typeof raw.content === "string" ? sanitizeArticleBody(raw.content) : "";
+    typeof raw.content === "string"
+      ? stripAiFormattingTells(sanitizeArticleBody(raw.content))
+      : "";
 
   if (content.length < 100) {
     throw new Error("Generated article content was unexpectedly short.");
@@ -66,7 +81,7 @@ function validateGeneratedPayload(
 
   const summary =
     typeof raw.summary === "string" && raw.summary.trim().length > 0
-      ? sanitizeText(raw.summary).slice(0, 600)
+      ? stripAiFormattingTells(sanitizeText(raw.summary)).slice(0, 600)
       : content.slice(0, 220).trim() + "...";
 
   const wordCount = countWords(content);
